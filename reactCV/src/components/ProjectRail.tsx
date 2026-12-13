@@ -10,6 +10,7 @@ export function ProjectRail({ items, onOpen }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef({ active: false, startX: 0, startScroll: 0, moved: false });
   const [progress, setProgress] = useState(0);
+  const [current, setCurrent] = useState(0);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
 
@@ -17,9 +18,12 @@ export function ProjectRail({ items, onOpen }: Props) {
     const el = track.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
-    setProgress(max > 0 ? el.scrollLeft / max : 0);
+    const p = max > 0 ? Math.min(Math.max(el.scrollLeft / max, 0), 1) : 0;
+
+    setProgress(p);
     setAtStart(el.scrollLeft < 8);
     setAtEnd(el.scrollLeft > max - 8);
+    setCurrent(Math.round(p * (items.length - 1)));
   }, []);
 
   useEffect(() => {
@@ -28,10 +32,12 @@ export function ProjectRail({ items, onOpen }: Props) {
     const onScroll = () => sync();
     el.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', sync);
+    window.addEventListener('load', sync);
     sync();
     return () => {
       el.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', sync);
+      window.removeEventListener('load', sync);
     };
   }, [sync]);
 
@@ -153,17 +159,10 @@ export function ProjectRail({ items, onOpen }: Props) {
       </div>
 
       <div className="rail__nav">
-        <div className="rail__progress" aria-hidden="true">
-          <div
-            className="rail__bar"
-            style={{ ['--p' as string]: progress }}
-          />
-        </div>
-
-        <div className="rail__arrows">
+        <div className="glass">
           <button
             type="button"
-            className="rail__arrow"
+            className="glass__arrow"
             onClick={() => scrollByDir(-1)}
             disabled={atStart}
             aria-label="Previous projects"
@@ -178,9 +177,21 @@ export function ProjectRail({ items, onOpen }: Props) {
               />
             </svg>
           </button>
+
+          <div className="glass__mid">
+            <div className="glass__progress" aria-hidden="true">
+              <div className="glass__bar" style={{ ['--p' as string]: progress }} />
+            </div>
+            <div className="glass__count" aria-hidden="true">
+              {String(current + 1).padStart(2, '0')}
+              <span>/</span>
+              {String(items.length).padStart(2, '0')}
+            </div>
+          </div>
+
           <button
             type="button"
-            className="rail__arrow"
+            className="glass__arrow"
             onClick={() => scrollByDir(1)}
             disabled={atEnd}
             aria-label="Next projects"
